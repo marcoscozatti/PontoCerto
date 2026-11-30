@@ -67,6 +67,7 @@ function navigate(view) {
   }
   if (view === 'register') resetRegisterForm();
   if (view === 'history') renderHistoryList();
+  if (view === 'import' && typeof resetImportView === 'function') resetImportView();
   if (view === 'report') {
     populateReportSelectors();
     renderReport();

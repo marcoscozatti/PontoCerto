@@ -449,3 +449,16 @@ body {
   .app-header { background: var(--wine-900) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .phone-shell { box-shadow: none; max-width: 100%; }
 }
+
+/* ---------- Importar Comprovante ---------- */
+.import-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.import-row:last-child { border-bottom: none; }
+.import-row .import-check { margin-top: 8px; flex-shrink: 0; }
+.import-row.is-dup { opacity: 0.65; }
+.import-dup { color: #2E7D4F; }
