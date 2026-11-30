@@ -102,8 +102,10 @@ esta seção.**
   dias. A tela avisa quais horários foram movidos. Só move quando o dia de origem não
   tem marcação sua perto daquele horário.
 - Dia fora da Escala (sábado, folga): tudo o que foi trabalhado vira crédito no
-  Banco de Horas (intervalo: 15 min para 4h–6h, 1h acima de 6h, ou o real se você
-  lançou as marcações do intervalo).
+  Banco de Horas (intervalo: 15 min para mais de 4h até 6h15 entre entrada e saída, 1h
+  acima de 6h15, ou o real se você lançou as marcações do intervalo). O corte é 6h15 porque
+  o limite de 6h da CLT (art. 71) é de trabalho, e o intervalo não conta como jornada:
+  6h15 de presença = 6h trabalhadas + 15 min de intervalo.
 - Dia com número ímpar de horários conhecidos (3, 5...): o saldo NÃO é recalculado
   (mantém o do RH) e o aviso pede a marcação que falta.
 - Se há horários reais e o intervalo da Escala (ex.: jantar 17:30–18:30) cai dentro de um

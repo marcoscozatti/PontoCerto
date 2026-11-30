@@ -837,9 +837,14 @@ function grossMinutesForDay(entriesOfDay) {
   return gross;
 }
 
-// Regra de intervalo: acima de 6h → 1h; acima de 4h → 15min; senão, sem desconto.
+// Regra de intervalo (CLT art. 71): o limite de 6h é de TRABALHO, e o intervalo não conta
+// como jornada. Quem fica até 6h15 entre entrada e saída trabalhou até 6h com 15 min de
+// intervalo; só acima de 6h15 o trabalho passa de 6h e o intervalo devido vira 1h.
+const LIMITE_INTERVALO_15MIN = 375; // 6h15, em minutos
+
+// Regra de intervalo: acima de 6h15 → 1h; acima de 4h → 15min; senão, sem desconto.
 function breakMinutesForGross(grossMin) {
-  if (grossMin > 360) return 60;
+  if (grossMin > LIMITE_INTERVALO_15MIN) return 60;
   if (grossMin > 240) return 15;
   return 0;
 }
@@ -998,7 +1003,7 @@ async function extractPdfRowMap(arrayBuffer) {
 }
 
 // Dia com só 2 horários conhecidos (entrada e saída): decide o intervalo a assumir.
-// Regras: até 4h sem intervalo; mais de 4h até 6h = 15 min; acima de 6h usa o intervalo da
+// Regras: até 4h sem intervalo; mais de 4h até 6h15 = 15 min; acima de 6h15 usa o intervalo da
 // Escala se ele couber entre entrada e saída (e, se a Escala tem intervalo > 1h e o dia foi
 // mais curto que o da Escala, usa o mínimo legal de 1h); se não couber, mínimo legal de 1h.
 // Retorna { breakTimes: [saida, retorno] | null, assumedBreak: minutos, warning: string | null }
@@ -1008,7 +1013,7 @@ function planTwoTimeDay(entradaMin, saidaMin, daySchedule) {
   const hasBreak = daySchedule && daySchedule.tipo === 'normal'
     && daySchedule['intervalo-saida'] && daySchedule['intervalo-retorno'];
 
-  if (gross <= 360) {
+  if (gross <= LIMITE_INTERVALO_15MIN) {
     return { breakTimes: null, assumedBreak: gross > 240 ? 15 : 0, warning: null, legalRule: true };
   }
   const dayIsOff = !daySchedule || daySchedule.tipo !== 'normal' || (!daySchedule.entrada && !daySchedule.saida);
@@ -1267,7 +1272,7 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
           }
 
           if (!sequence) {
-            if (allKnown.length === 2 && (scheduleHasBreak || (allKnown[1].mins - allKnown[0].mins) <= 360)) {
+            if (allKnown.length === 2 && (scheduleHasBreak || (allKnown[1].mins - allKnown[0].mins) <= LIMITE_INTERVALO_15MIN)) {
               // Só 2 marcações conhecidas: regra de intervalo por duração do dia (planTwoTimeDay).
               const plan = planTwoTimeDay(allKnown[0].mins, allKnown[1].mins, daySchedule);
               sequence = plan.breakTimes
