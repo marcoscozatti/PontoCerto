@@ -86,6 +86,14 @@
         </div>
         <i class="bi bi-chevron-right ms-auto text-secondary"></i>
       </div>
+      <div class="menu-tile" data-nav="import">
+        <div class="icon-badge"><i class="bi bi-receipt fs-5"></i></div>
+        <div>
+          <p class="tile-title">Importar Comprovante</p>
+          <p class="tile-sub">Trazer as batidas do PDF do ponto da empresa</p>
+        </div>
+        <i class="bi bi-chevron-right ms-auto text-secondary"></i>
+      </div>
       <div class="menu-tile" data-nav="report">
         <div class="icon-badge"><i class="bi bi-file-earmark-text fs-5"></i></div>
         <div>
@@ -230,6 +238,51 @@
           <div class="calendar-grid" id="calendar-grid"></div>
         </div>
         <div id="cal-day-entries"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================== IMPORTAR COMPROVANTE ===================== -->
+  <div id="view-import" class="view">
+    <div class="app-header">
+      <div class="top-row">
+        <button class="back-btn" data-nav="home"><i class="bi bi-arrow-left"></i></button>
+        <h1>Importar Comprovante</h1>
+      </div>
+    </div>
+    <div class="app-content pt-4">
+
+      <div class="card-block">
+        <label class="form-label">Comprovante de Registro de Ponto (PDF)</label>
+        <p class="small text-secondary mb-2">
+          Baixe no app de ponto da empresa o PDF com os comprovantes das suas batidas e envie
+          aqui. O PontoCerto lê data, hora e NSR de cada marcação, mostra uma prévia e só grava
+          o que você confirmar. Marcações que já existem no PontoCerto (mesmo NSR ou até
+          2 minutos de diferença no mesmo dia) vêm desmarcadas. O PDF é lido só no seu navegador.
+        </p>
+        <input type="file" accept="application/pdf" class="form-control mb-2" id="import-file-input">
+        <button class="btn-wine mb-2" id="import-process-btn" style="width:100%">
+          <i class="bi bi-search"></i> Ler comprovante
+        </button>
+        <div id="import-status" class="small text-secondary"></div>
+      </div>
+
+      <div id="import-preview" class="d-none">
+        <div class="summary-banner mb-3">
+          <p id="import-summary" class="mb-0">—</p>
+        </div>
+        <p class="small text-secondary">
+          O comprovante não diz se a batida foi entrada ou saída: o tipo é sugerido pela ordem
+          do dia. Confira, principalmente, batidas que o relógio gravou na data errada.
+        </p>
+        <button class="btn-outline-soft mb-3" id="import-select-new-btn" style="width:100%">
+          <i class="bi bi-check2-square"></i> Selecionar só as novas
+        </button>
+        <div class="card-block" id="import-list"></div>
+        <button class="btn-gold mb-2" id="import-save-btn" style="width:100%">
+          <i class="bi bi-cloud-upload"></i> Importar
+        </button>
       </div>
 
     </div>
@@ -795,5 +848,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/app.js"></script>
+<script src="js/import-comprovante.js"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ pontocerto/
 ├── css/style.css        → visual (vinho + dourado, como no seu app de referência)
 ├── js/supabase-config.js → credenciais do Supabase (você precisa preencher)
 ├── js/app.js             → toda a lógica (auth, marcações, relatório)
+├── js/import-comprovante.js → importação do PDF do Comprovante de Registro de Ponto (REP)
 ├── sql/schema.sql        → script para criar a tabela no Supabase
 └── README.md
 ```
@@ -122,6 +123,24 @@ de Horas). Se o relógio tem marcações no dia, o saldo do RH é mantido e a te
 alter table public.marcacoes drop constraint if exists marcacoes_categoria_check;
 alter table public.marcacoes add constraint marcacoes_categoria_check check (categoria in ('entrada_antecipada','saida_antecipada','atraso','outro','educor'));
 ```
+
+## Importar Comprovante de Registro de Ponto (REP)
+
+Na Home, **Importar Comprovante** lê o PDF "Comprovante de Registro de Ponto do
+Trabalhador" baixado do app de ponto da empresa (o que traz NSR, data e hora de cada
+batida) e grava as marcações no PontoCerto com origem **REP**. Não precisa de acesso ao
+sistema da empresa nem de API: o PDF é lido no navegador (pdf.js).
+
+- Antes de gravar, uma prévia mostra cada batida, com data, horário e tipo editáveis.
+- O comprovante não diz se a batida é entrada ou saída: o tipo é sugerido alternando na
+  ordem do dia, contando as marcações que já existem nesse dia.
+- Batida que já está no PontoCerto (mesmo NSR na descrição, ou até 2 min de diferença no
+  mesmo dia) vem desmarcada, então reimportar o mesmo PDF não duplica nada.
+- Cada marcação importada leva na descrição `Comprovante REP – NSR <número>`.
+- Batidas que o relógio grava na data errada (ex.: entrada de sábado registrada na sexta)
+  aparecem na data do comprovante: corrija a data na prévia antes de importar.
+
+Não precisa rodar SQL: a origem `rep` já existe no schema.
 
 ## Possíveis próximos passos
 
