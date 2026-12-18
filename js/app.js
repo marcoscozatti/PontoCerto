@@ -1436,18 +1436,28 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
 
     // Guarda os dias marcados como "Débito" (todos, não só os que têm marcação no PontoCerto)
     // para reaproveitar na Carta de Compensação de Horas.
+    // Entram na Carta: dias de Débito do RH, dias de Compensação/recesso e também dias parciais
+    // (ex.: Ímpar em que você saiu mais cedo) cujo saldo CORRIGIDO é negativo e maior que 15 min.
     lastDebitoDays = Object.keys(rowsMap)
-      .filter(dateBR => (rowsMap[dateBR].justificarLabel === 'Débito' || (rowsMap[dateBR].compDay && compApplied.includes(dateBR))) && rowsMap[dateBR].saldoValue)
       .map(dateBR => {
+        const row = rowsMap[dateBR];
+        let debitMin = null; // minutos a débito (positivo)
+        if (correctedSaldoByDate[dateBR] !== undefined) {
+          if (correctedSaldoByDate[dateBR] < -15) debitMin = -correctedSaldoByDate[dateBR];
+        } else if (row.saldoValue && (row.justificarLabel === 'Débito' || (row.compDay && compApplied.includes(dateBR)))) {
+          const mm = row.saldoValue.match(/^-?(\d{1,3}):(\d{2})$/);
+          if (mm) debitMin = Number(mm[1]) * 60 + Number(mm[2]);
+        }
+        if (debitMin === null) return null;
         const [d, m, y2] = dateBR.split('/').map(Number);
-        const match = rowsMap[dateBR].saldoValue.match(/^-?(\d{1,3}):(\d{2})$/);
         return {
           day: d, month: m, year: 2000 + y2,
-          hours: match ? Number(match[1]) : 0,
-          minutes: match ? Number(match[2]) : 0,
+          hours: Math.floor(debitMin / 60),
+          minutes: debitMin % 60,
           dateBR
         };
       })
+      .filter(Boolean)
       .sort((a, b) => (a.year - b.year) || (a.month - b.month) || (a.day - b.day));
 
     // Descobre até que dia o PDF tem marcações de verdade (dias com pelo menos 1 horário
