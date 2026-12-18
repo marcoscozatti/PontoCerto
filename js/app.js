@@ -12,8 +12,11 @@ const CATEGORIA_LABEL = {
   home_office: 'Home office',
   justificativa_medica: 'Justificativa médica',
   outro: 'Outro',
-  educor: 'EDUCOR / dia trabalhado fora do ponto'
+  educor: 'EDUCOR / dia trabalhado fora do ponto',
+  compensacao: 'Compensação / recesso (dia inteiro, sem horário)'
 };
+// Categorias de "dia inteiro": o horário da marcação é ignorado no cálculo.
+const SEM_HORARIO_CATS = ['educor', 'compensacao'];
 
 const DEFAULT_RH_EMAIL = 'grupojunrh@sp.senac.br';
 const BLANK_SHIFT = { tipo: 'normal', entrada: '', 'intervalo-saida': '', 'intervalo-retorno': '', saida: '' };
@@ -1121,8 +1124,8 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
           if (!ySched || ySched.tipo !== 'normal' || !ySched.entrada || !ySched.saida) return;
           if (!(tolMins(t) < tolMins(ySched.entrada) - 60 || tolMins(t) > tolMins(ySched.saida) + 60)) return;
           // se você tem marcação sua nesse mesmo dia perto desse horário, ele é mesmo do dia
-          if ((byDay[brToISO(yBR)] || []).some(m => m.categoria !== 'educor' && Math.abs(tolMins(m.horario.slice(0, 5)) - tolMins(t)) <= 10)) return;
-          const mark = (byDay[brToISO(xBR)] || []).filter(m => m.categoria !== 'educor').map(m => m.horario.slice(0, 5))
+          if ((byDay[brToISO(yBR)] || []).some(m => !SEM_HORARIO_CATS.includes(m.categoria) && Math.abs(tolMins(m.horario.slice(0, 5)) - tolMins(t)) <= 10)) return;
+          const mark = (byDay[brToISO(xBR)] || []).filter(m => !SEM_HORARIO_CATS.includes(m.categoria)).map(m => m.horario.slice(0, 5))
             .find(mt => Math.abs(tolMins(mt) - tolMins(t)) <= 10
               && (x.officialTimes || []).every(o => Math.abs(tolMins(o) - tolMins(mt)) > 10));
           if (!mark) return;
@@ -1149,7 +1152,20 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
         (autoNotes[dBR] ||= []).push('EDUCOR: dia trabalhado em outra unidade, sem registro de ponto');
       }
     });
-    const pcTimesOf = (dBR) => (byDay[brToISO(dBR)] || []).filter(mk => mk.categoria !== 'educor').map(mk => mk.horario.slice(0, 5))
+    // ---- COMPENSAÇÃO / RECESSO: dia inteiro compensado com horas do banco, sem marcação de ponto ----
+    // Vale pelo DIA (a hora da marcação é ignorada): o Motivo é preenchido e o saldo do RH
+    // (débito da jornada do dia) é mantido, porque as horas saem do Banco de Horas.
+    const compDays = {};
+    Object.keys(byDay).forEach(iso => {
+      if (!byDay[iso].some(m => m.categoria === 'compensacao')) return;
+      const dBR = isoToBRShort(iso);
+      compDays[dBR] = true;
+      if (rowsMap[dBR]) rowsMap[dBR].compDay = true;
+      if (!byDay[iso].some(m => m.categoria === 'compensacao' && (m.descricao || '').trim())) {
+        (autoNotes[dBR] ||= []).push('Compensação de horas do banco de horas (dia inteiro, sem marcação de ponto)');
+      }
+    });
+    const pcTimesOf = (dBR) => (byDay[brToISO(dBR)] || []).filter(mk => !SEM_HORARIO_CATS.includes(mk.categoria)).map(mk => mk.horario.slice(0, 5))
       .filter(t => !(ignoredMarks[dBR] && ignoredMarks[dBR].has(t)));
 
     const dayKeys = [...new Set([...Object.keys(byDay), ...Object.keys(autoNotes).map(brToISO)])];
@@ -1382,6 +1398,21 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
       }
     });
 
+    const compApplied = [];
+    Object.keys(compDays).forEach(dBR => {
+      const row = rowsMap[dBR];
+      if (!row) return;
+      if ((row.officialTimes || []).length > 0) {
+        pendingManual.push(`${dBR} (Compensação, mas o relógio tem marcações nesse dia — mantive o saldo do RH; confira)`);
+        return;
+      }
+      if (!row.saldoValue || /^-?0+:00$/.test(row.saldoValue)) {
+        pendingManual.push(`${dBR} (Compensação em dia sem jornada a cumprir — nada será debitado)`);
+        return;
+      }
+      compApplied.push(dBR);
+    });
+
     const savedBytes = await pdfLibDoc.save();
     const blob = new Blob([savedBytes], { type: 'application/pdf' });
     if (pdfDownloadUrl) URL.revokeObjectURL(pdfDownloadUrl);
@@ -1394,7 +1425,7 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
     // Guarda os dias marcados como "Débito" (todos, não só os que têm marcação no PontoCerto)
     // para reaproveitar na Carta de Compensação de Horas.
     lastDebitoDays = Object.keys(rowsMap)
-      .filter(dateBR => rowsMap[dateBR].justificarLabel === 'Débito' && rowsMap[dateBR].saldoValue)
+      .filter(dateBR => (rowsMap[dateBR].justificarLabel === 'Débito' || (rowsMap[dateBR].compDay && compApplied.includes(dateBR))) && rowsMap[dateBR].saldoValue)
       .map(dateBR => {
         const [d, m, y2] = dateBR.split('/').map(Number);
         const match = rowsMap[dateBR].saldoValue.match(/^-?(\d{1,3}):(\d{2})$/);
@@ -1424,7 +1455,7 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
     const bancoHorasRows = Object.keys(rowsMap)
       .filter(dateBR => rowsMap[dateBR].saldoValue || correctedSaldoByDate[dateBR] !== undefined)
       .map(dateBR => ({ dateBR, dataISO: dateBRToISO(dateBR) }))
-      .filter(({ dataISO }) => !ultimoDiaReal || dataISO <= ultimoDiaReal)
+      .filter(({ dateBR, dataISO }) => !ultimoDiaReal || dataISO <= ultimoDiaReal || compApplied.includes(dateBR))
       .map(({ dateBR, dataISO }) => {
         const hasCorrection = correctedSaldoByDate[dateBR] !== undefined;
         return {
@@ -1452,6 +1483,9 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
     }
     if (educorCredited.length > 0) {
       statusMsg += ` EDUCOR considerado como jornada completa da Escala (saldo 0) em: ${educorCredited.join(', ')}.`;
+    }
+    if (compApplied.length > 0) {
+      statusMsg += ` Compensação/recesso (horas descontadas do Banco de Horas, saldo do RH mantido) em: ${compApplied.join(', ')}.`;
     }
     if (movedInfo.length > 0) {
       statusMsg += ` Horários do relógio gravados em outra data: ${movedInfo.join('; ')} (confira).`;

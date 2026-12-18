@@ -123,7 +123,7 @@ de Horas). Se o relógio tem marcações no dia, o saldo do RH é mantido e a te
 **Antes de usar**, rode no SQL Editor do Supabase (uma vez):
 ```sql
 alter table public.marcacoes drop constraint if exists marcacoes_categoria_check;
-alter table public.marcacoes add constraint marcacoes_categoria_check check (categoria in ('entrada_antecipada','saida_antecipada','atraso','outro','educor'));
+alter table public.marcacoes add constraint marcacoes_categoria_check check (categoria in ('entrada_antecipada','saida_antecipada','atraso','entrada_antecipada','saida_antecipada','atraso','outro','educor','saida_atrasada','home_office','justificativa_medica','compensacao'));
 ```
 
 ## Importar Comprovante de Registro de Ponto (REP)
@@ -143,6 +143,12 @@ sistema da empresa nem de API: o PDF é lido no navegador (pdf.js).
   aparecem na data do comprovante: corrija a data na prévia antes de importar.
 
 Não precisa rodar SQL: a origem `rep` já existe no schema.
+
+### Categorias Saída atrasada, Home office e Justificativa médica
+São apenas etiquetas para identificar a ocorrência no histórico e no relatório; não alteram o cálculo de saldo.
+
+### Categoria Compensação / recesso
+Para dias inteiros compensados com horas do Banco de Horas (ex.: recesso de fim de ano), sem marcação de ponto. Crie uma marcação na data do dia (a hora não importa) com esta categoria e uma descrição. Ao processar o PDF: o Motivo é preenchido, a hora da marcação é ignorada, o saldo do RH (débito da jornada) é mantido e o dia entra no Banco de Horas mesmo que seja posterior ao último dia com ponto batido. Os dias também ficam disponíveis para a Carta de Compensação. Exige a constraint atualizada no Supabase (SQL acima).
 
 ## Possíveis próximos passos
 
