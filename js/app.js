@@ -13,10 +13,11 @@ const CATEGORIA_LABEL = {
   justificativa_medica: 'Justificativa médica',
   outro: 'Outro',
   educor: 'EDUCOR / dia trabalhado fora do ponto',
-  compensacao: 'Compensação / recesso (dia inteiro, sem horário)'
+  compensacao: 'Compensação / recesso (dia inteiro, sem horário)',
+  suspensao: 'Suspensão / abono (dia inteiro, sem horário)'
 };
 // Categorias de "dia inteiro": o horário da marcação é ignorado no cálculo.
-const SEM_HORARIO_CATS = ['educor', 'compensacao'];
+const SEM_HORARIO_CATS = ['educor', 'compensacao', 'suspensao'];
 
 const DEFAULT_RH_EMAIL = 'grupojunrh@sp.senac.br';
 const BLANK_SHIFT = { tipo: 'normal', entrada: '', 'intervalo-saida': '', 'intervalo-retorno': '', saida: '' };
@@ -1165,6 +1166,17 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
         (autoNotes[dBR] ||= []).push('Compensação de horas do banco de horas (dia inteiro, sem marcação de ponto)');
       }
     });
+    // ---- SUSPENSÃO / ABONO: dia sem expediente (ex.: véspera de feriado) ----
+    // Só preenche o Motivo; a hora é ignorada e nenhum saldo é alterado nem importado.
+    const suspDays = [];
+    Object.keys(byDay).forEach(iso => {
+      if (!byDay[iso].some(m => m.categoria === 'suspensao')) return;
+      const dBR = isoToBRShort(iso);
+      suspDays.push(dBR);
+      if (!byDay[iso].some(m => m.categoria === 'suspensao' && (m.descricao || '').trim())) {
+        (autoNotes[dBR] ||= []).push('Suspensão de expediente (abono)');
+      }
+    });
     const pcTimesOf = (dBR) => (byDay[brToISO(dBR)] || []).filter(mk => !SEM_HORARIO_CATS.includes(mk.categoria)).map(mk => mk.horario.slice(0, 5))
       .filter(t => !(ignoredMarks[dBR] && ignoredMarks[dBR].has(t)));
 
@@ -1486,6 +1498,9 @@ document.getElementById('pdf-process-btn').addEventListener('click', async () =>
     }
     if (compApplied.length > 0) {
       statusMsg += ` Compensação/recesso (horas descontadas do Banco de Horas, saldo do RH mantido) em: ${compApplied.join(', ')}.`;
+    }
+    if (suspDays.length > 0) {
+      statusMsg += ` Suspensão/abono (só Motivo preenchido, saldo não alterado) em: ${suspDays.join(', ')}.`;
     }
     if (movedInfo.length > 0) {
       statusMsg += ` Horários do relógio gravados em outra data: ${movedInfo.join('; ')} (confira).`;
