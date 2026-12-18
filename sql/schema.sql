@@ -23,7 +23,8 @@ create table if not exists public.marcacoes (
                 'saida_atrasada',
                 'home_office',
                 'justificativa_medica',
-                'compensacao'
+                'compensacao',
+                'suspensao'
               )), -- null = sem categoria (marcação normal, sem ocorrência)
   descricao   text,
   origem      text not null default 'web' check (origem in ('web', 'mobile', 'rep', 'manual')),
@@ -109,4 +110,4 @@ create policy "delete_own_banco_horas"
 
 -- Se a tabela marcacoes já existia antes das categorias novas (EDUCOR, Saída atrasada, Home office, Justificativa médica, Compensação), rode estas duas linhas:
 -- alter table public.marcacoes drop constraint if exists marcacoes_categoria_check;
--- alter table public.marcacoes add constraint marcacoes_categoria_check check (categoria in ('entrada_antecipada','saida_antecipada','atraso','entrada_antecipada','saida_antecipada','atraso','outro','educor','saida_atrasada','home_office','justificativa_medica','compensacao'));
+-- alter table public.marcacoes add constraint marcacoes_categoria_check check (categoria in ('entrada_antecipada','saida_antecipada','atraso','entrada_antecipada','saida_antecipada','atraso','outro','educor','saida_atrasada','home_office','justificativa_medica','compensacao','suspensao'));
