@@ -1,0 +1,31 @@
+name: Supabase keep-alive
+
+# O plano gratuito do Supabase pausa projetos sem atividade por mais de 7 dias.
+# Este workflow faz uma consulta leve ao banco duas vezes por semana (segunda e quinta)
+# para manter o projeto ativo. Usa apenas a chave pública "anon" que o app já usa
+# (js/supabase-config.js); nenhum segredo é necessário.
+on:
+  schedule:
+    - cron: '17 12 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consulta leve ao banco
+        run: |
+          URL=$(grep -oP "SUPABASE_URL\s*=\s*'\K[^']+" js/supabase-config.js)
+          KEY=$(grep -oP "SUPABASE_ANON_KEY\s*=\s*'\K[^']+" js/supabase-config.js)
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            "$URL/rest/v1/marcacoes?select=id&limit=1")
+          echo "Supabase respondeu HTTP $CODE"
+          if [ "$CODE" != "200" ]; then
+            echo "Falha ao consultar o Supabase (projeto pausado ou indisponível?)"
+            exit 1
+          fi
